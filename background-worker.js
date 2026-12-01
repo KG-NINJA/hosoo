@@ -1,5 +1,6 @@
 let pedometer = null;
 let stepCount = 0;
+let lastReportedSteps = null;
 let running = false;
 let baseline = 0;
 
@@ -42,7 +43,10 @@ function handleReading() {
   if (typeof extracted === 'number' && Number.isFinite(extracted)) {
     // Keep cumulative progress even if worker is restarted
     stepCount = Math.max(stepCount, extracted, baseline);
-    post('stepUpdate', { steps: stepCount });
+    if (stepCount !== lastReportedSteps) {
+      lastReportedSteps = stepCount;
+      post('stepUpdate', { steps: stepCount });
+    }
   }
 }
 
@@ -62,6 +66,7 @@ function startSensor() {
 
   try {
     pedometer = new Pedometer({ referenceFrame: 'device' });
+    lastReportedSteps = null;
     pedometer.addEventListener('reading', handleReading);
     pedometer.addEventListener('error', handleError);
     pedometer.start();
